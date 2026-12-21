@@ -49,6 +49,8 @@ jobs:
             sleep 10
           done
 
+      - uses: ./.github/actions/ffmpeg-armv7
+
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
