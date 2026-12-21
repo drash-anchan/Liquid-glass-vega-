@@ -60,22 +60,12 @@ android {
 // Use afterEvaluate to forcefully override the release signing config
 afterEvaluate {
     def releaseSigningConfig = android.signingConfigs.release
-    println "🔧 Final signing config check:"
-    println "  Release signingConfig storeFile: \${releaseSigningConfig.storeFile}"
-    println "  Current release buildType signingConfig: \${android.buildTypes.release.signingConfig?.name}"
-    
     if (releaseSigningConfig.storeFile && releaseSigningConfig.storeFile.exists()) {
-        // Force override the signing config
         android.buildTypes.release.signingConfig = releaseSigningConfig
-        println "✅ Applied release signing config: \${releaseSigningConfig.storeFile.absolutePath}"
-        println "  Final release buildType signingConfig: \${android.buildTypes.release.signingConfig?.name}"
+        println "Applied release signing config: \${releaseSigningConfig.storeFile.absolutePath}"
     } else {
-        println "❌ Release signing config not applied, using debug keystore"
-        if (releaseSigningConfig.storeFile) {
-            println "   Keystore file does not exist: \${releaseSigningConfig.storeFile.absolutePath}"
-        } else {
-            println "   No keystore file configured"
-        }
+        android.buildTypes.release.signingConfig = android.signingConfigs.debug
+        println "No release keystore configured; using debug signing config"
     }
 }
 `;
@@ -101,15 +91,6 @@ afterEvaluate {
         }
         fs.writeFileSync(buildGradle, gradleText, 'utf8');
       }
-
-      // Fix release buildType to use signingConfigs.release instead of debug
-      gradleText = fs.readFileSync(buildGradle, 'utf8');
-      gradleText = gradleText.replace(
-        /release\s*\{[^}]*signingConfig\s+signingConfigs\.debug/,
-        match =>
-          match.replace('signingConfigs.debug', 'signingConfigs.release'),
-      );
-      fs.writeFileSync(buildGradle, gradleText, 'utf8');
 
       return cfg;
     },
