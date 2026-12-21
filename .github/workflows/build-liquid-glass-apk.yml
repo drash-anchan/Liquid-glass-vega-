@@ -11,10 +11,14 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    environment: nightly
     timeout-minutes: 90
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
+      MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      MYAPP_UPLOAD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,6 +54,21 @@ jobs:
           done
 
       - uses: ./.github/actions/ffmpeg-armv7
+
+      - name: Load Android signing credentials
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MYAPP_UPLOAD_STORE_FILE="$RUNNER_TEMP/liquid-glass.keystore"
+          printf 'MYAPP_UPLOAD_STORE_FILE=%s\n' "$MYAPP_UPLOAD_STORE_FILE" >> "$GITHUB_ENV"
+          : "${KEYSTORE_BASE64:?Missing nightly KEYSTORE_BASE64 secret}"
+          : "${MYAPP_UPLOAD_STORE_PASSWORD:?Missing nightly KEYSTORE_PASSWORD secret}"
+          : "${MYAPP_UPLOAD_KEY_ALIAS:?Missing nightly KEY_ALIAS secret}"
+          : "${MYAPP_UPLOAD_KEY_PASSWORD:?Missing nightly KEY_PASSWORD secret}"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$MYAPP_UPLOAD_STORE_FILE"
+          chmod 600 "$MYAPP_UPLOAD_STORE_FILE"
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
